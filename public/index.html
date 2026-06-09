@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>15パズル</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0057b8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    color: #eee;
+  }
+
+  /* ---- Start Screen ---- */
+  #start-screen {
+    text-align: center;
+    animation: fadeIn 0.4s ease;
+  }
+
+  #start-screen h1 {
+    font-size: 2.8rem;
+    color: #e0e0ff;
+    letter-spacing: 4px;
+    margin-bottom: 0.4rem;
+  }
+
+  #start-screen p {
+    color: #b0c8ff;
+    margin-bottom: 2rem;
+    font-size: 1rem;
+  }
+
+  .name-card {
+    background: #16213e;
+    border: 2px solid #0f3460;
+    border-radius: 16px;
+    padding: 2rem 2.5rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    min-width: 300px;
+  }
+
+  .name-card label {
+    display: block;
+    font-size: 0.9rem;
+    color: #7eb8f7;
+    margin-bottom: 0.5rem;
+    text-align: left;
+    letter-spacing: 1px;
+  }
+
+  .name-card input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    border: 2px solid #0f3460;
+    background: #0d1b2a;
+    color: #e0e0ff;
+    font-size: 1.1rem;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 1.2rem;
+  }
+
+  .name-card input:focus {
+    border-color: #7eb8f7;
+  }
+
+  .name-card input::placeholder {
+    color: #3a5a7a;
+  }
+
+  .btn-start {
+    width: 100%;
+    padding: 0.75rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    background: linear-gradient(135deg, #e84393, #c0392b);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(232, 67, 147, 0.4);
+    transition: transform 0.1s, opacity 0.2s;
+  }
+
+  .btn-start:hover { opacity: 0.9; }
+  .btn-start:active { transform: scale(0.97); }
+  .btn-start:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .error-msg {
+    color: #ff7eb3;
+    font-size: 0.9rem;
+    margin-top: 0.8rem;
+    min-height: 1.2rem;
+  }
+
+  /* ---- Game Screen ---- */
+  #game-screen {
+    text-align: center;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .player-badge {
+    display: inline-block;
+    background: #16213e;
+    border: 1px solid #0f3460;
+    border-radius: 20px;
+    padding: 0.3rem 1rem;
+    font-size: 0.9rem;
+    color: #7eb8f7;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    color: #e0e0ff;
+    letter-spacing: 2px;
+  }
+
+  .info {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 1rem;
+    font-size: 1rem;
+    color: #aaa;
+  }
+
+  .info span { color: #7eb8f7; font-weight: bold; }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: #16213e;
+    border: 3px solid #0f3460;
+    border-radius: 12px;
+    padding: 12px;
+    width: 320px;
+    margin: 0 auto 1.2rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  .tile {
+    width: 68px;
+    height: 68px;
+    border-radius: 8px;
+    font-size: 1.6rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background 0.2s;
+    user-select: none;
+    background: linear-gradient(135deg, #533483, #0f3460);
+    color: #e0e0ff;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+    border: 1px solid #7b5ea7;
+  }
+
+  .tile:hover:not(.empty) {
+    background: linear-gradient(135deg, #7b5ea7, #1a5276);
+    transform: scale(1.05);
+  }
+
+  .tile.empty {
+    background: transparent;
+    border: 2px dashed #2a2a4a;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .tile.solved {
+    background: linear-gradient(135deg, #1a7a4a, #0d4a2a);
+    border-color: #2eca7a;
+    color: #90ffcc;
+  }
+
+  .buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+  }
+
+  button {
+    padding: 0.6rem 1.6rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  button:active { transform: scale(0.97); }
+
+  .btn-shuffle {
+    background: linear-gradient(135deg, #e84393, #c0392b);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(232, 67, 147, 0.4);
+  }
+
+  .btn-hint {
+    background: linear-gradient(135deg, #3498db, #1a5276);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+  }
+
+  .message {
+    margin-top: 1rem;
+    font-size: 1.3rem;
+    font-weight: bold;
+    min-height: 1.8rem;
+    color: #2eca7a;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .hidden { display: none !important; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Start Screen -->
+<div id="start-screen">
+  <h1>15パズル</h1>
+  <p>スライドパズルでハイスコアを目指そう！</p>
+  <div class="name-card">
+    <label>お名前</label>
+    <input type="text" id="name-input" placeholder="名前を入力してください" maxlength="100" />
+    <button class="btn-start" id="btn-start" onclick="startGame()">ゲーム開始</button>
+    <div class="error-msg" id="start-error"></div>
+  </div>
+</div>
+
+<!-- Game Screen -->
+<div id="game-screen" class="hidden">
+  <div class="player-badge" id="player-badge">プレイヤー: —</div>
+  <h1>15パズル</h1>
+  <div class="info">
+    <div>手数: <span id="moves">0</span></div>
+    <div>時間: <span id="timer">0:00</span></div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="buttons">
+    <button class="btn-shuffle" onclick="shuffle()">シャッフル</button>
+    <button class="btn-hint" onclick="autoSolve()">ヒント</button>
+  </div>
+  <div class="message" id="message"></div>
+</div>
+
+<script>
+const GOAL = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0];
+let board = [...GOAL];
+let moves = 0;
+let timerInterval = null;
+let seconds = 0;
+let gameActive = false;
+let playerName = '';
+let playerId = null;
+
+// --- Start Screen ---
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startGame();
+});
+
+async function startGame() {
+  const input = document.getElementById('name-input');
+  const errorEl = document.getElementById('start-error');
+  const btnEl = document.getElementById('btn-start');
+  const name = input.value.trim();
+
+  if (!name) {
+    errorEl.textContent = 'お名前を入力してください。';
+    input.focus();
+    return;
+  }
+
+  errorEl.textContent = '';
+  btnEl.disabled = true;
+  btnEl.textContent = '保存中...';
+
+  try {
+    const res = await fetch('/api/players', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    if (!res.ok) throw new Error('Server error');
+    const data = await res.json();
+    playerId = data.id;
+  } catch (e) {
+    errorEl.textContent = '保存に失敗しました。ゲームは続行できます。';
+  }
+
+  playerName = name;
+  document.getElementById('player-badge').textContent = `プレイヤー: ${playerName}`;
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
+
+  btnEl.disabled = false;
+  btnEl.textContent = 'ゲーム開始';
+
+  shuffle();
+}
+
+// --- Game Logic ---
+function render() {
+  const el = document.getElementById('board');
+  const solved = isSolved();
+  el.innerHTML = '';
+  board.forEach((val, idx) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile' + (val === 0 ? ' empty' : '') + (solved && val !== 0 ? ' solved' : '');
+    tile.textContent = val !== 0 ? val : '';
+    if (val !== 0) tile.onclick = () => move(idx);
+    el.appendChild(tile);
+  });
+  document.getElementById('moves').textContent = moves;
+}
+
+function getAdjacentToEmpty() {
+  const empty = board.indexOf(0);
+  const r = Math.floor(empty / 4), c = empty % 4;
+  const adj = [];
+  if (r > 0) adj.push(empty - 4);
+  if (r < 3) adj.push(empty + 4);
+  if (c > 0) adj.push(empty - 1);
+  if (c < 3) adj.push(empty + 1);
+  return adj;
+}
+
+function move(idx) {
+  if (!gameActive) return;
+  const adj = getAdjacentToEmpty();
+  if (!adj.includes(idx)) return;
+  const empty = board.indexOf(0);
+  [board[empty], board[idx]] = [board[idx], board[empty]];
+  moves++;
+  render();
+  if (isSolved()) {
+    clearInterval(timerInterval);
+    gameActive = false;
+    document.getElementById('message').textContent =
+      `クリア！ ${moves}手 / ${document.getElementById('timer').textContent}`;
+  }
+}
+
+function isSolved() {
+  return board.every((v, i) => v === GOAL[i]);
+}
+
+function isSolvable(arr) {
+  let inv = 0;
+  for (let i = 0; i < 16; i++)
+    for (let j = i + 1; j < 16; j++)
+      if (arr[i] && arr[j] && arr[i] > arr[j]) inv++;
+  const emptyRow = 3 - Math.floor(arr.indexOf(0) / 4);
+  return (inv + emptyRow) % 2 === 0;
+}
+
+function shuffle() {
+  clearInterval(timerInterval);
+  document.getElementById('message').textContent = '';
+  moves = 0;
+  seconds = 0;
+  updateTimer();
+
+  do {
+    board = [...GOAL].sort(() => Math.random() - 0.5);
+  } while (!isSolvable(board) || isSolved());
+
+  gameActive = true;
+  render();
+
+  timerInterval = setInterval(() => {
+    seconds++;
+    updateTimer();
+  }, 1000);
+}
+
+function updateTimer() {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  document.getElementById('timer').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+// --- A* Hint ---
+function autoSolve() {
+  if (!gameActive) return;
+  const result = astar(board);
+  if (!result || result.length < 2) return;
+  const nextBoard = result[1];
+  const movedFrom = board.findIndex((v, i) => v !== nextBoard[i] && v !== 0);
+  if (movedFrom !== -1) {
+    board = [...nextBoard];
+    moves++;
+    render();
+    if (isSolved()) {
+      clearInterval(timerInterval);
+      gameActive = false;
+      document.getElementById('message').textContent =
+        `クリア！ ${moves}手 / ${document.getElementById('timer').textContent}`;
+    }
+  }
+}
+
+function astar(start) {
+  const key = b => b.join(',');
+  const manhattan = b => {
+    let d = 0;
+    b.forEach((v, i) => {
+      if (v === 0) return;
+      const gr = Math.floor((v - 1) / 4), gc = (v - 1) % 4;
+      const cr = Math.floor(i / 4), cc = i % 4;
+      d += Math.abs(gr - cr) + Math.abs(gc - cc);
+    });
+    return d;
+  };
+  const startKey = key(start);
+  const open = new Map();
+  open.set(startKey, { board: start, g: 0, f: manhattan(start), path: [start] });
+  const closed = new Set();
+  let iter = 0;
+  while (open.size > 0 && iter++ < 1000) {
+    let best = null;
+    for (const [k, node] of open)
+      if (!best || node.f < best.f) best = { k, node };
+    const { k, node } = best;
+    open.delete(k);
+    if (node.board.every((v, i) => v === GOAL[i])) return node.path;
+    closed.add(k);
+    const b = node.board;
+    const empty = b.indexOf(0);
+    const r = Math.floor(empty / 4), c = empty % 4;
+    const dirs = [];
+    if (r > 0) dirs.push(empty - 4);
+    if (r < 3) dirs.push(empty + 4);
+    if (c > 0) dirs.push(empty - 1);
+    if (c < 3) dirs.push(empty + 1);
+    for (const nb of dirs) {
+      const nb2 = [...b];
+      [nb2[empty], nb2[nb]] = [nb2[nb], nb2[empty]];
+      const nk = key(nb2);
+      if (closed.has(nk)) continue;
+      const g = node.g + 1;
+      const f = g + manhattan(nb2);
+      if (!open.has(nk) || open.get(nk).g > g)
+        open.set(nk, { board: nb2, g, f, path: [...node.path, nb2] });
+    }
+  }
+  return null;
+}
+
+// --- Keyboard ---
+document.addEventListener('keydown', e => {
+  if (!gameActive) return;
+  const empty = board.indexOf(0);
+  const r = Math.floor(empty / 4), c = empty % 4;
+  let target = -1;
+  if (e.key === 'ArrowUp'    && r < 3) target = empty + 4;
+  if (e.key === 'ArrowDown'  && r > 0) target = empty - 4;
+  if (e.key === 'ArrowLeft'  && c < 3) target = empty + 1;
+  if (e.key === 'ArrowRight' && c > 0) target = empty - 1;
+  if (target !== -1) move(target);
+});
+
+render();
+</script>
+</body>
+</html>
